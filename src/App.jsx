@@ -75,9 +75,9 @@ export default function App() {
       const gearConfig = config?.gears?.[gearKey];
       if (!gearConfig) return;
 
-      // Visual and audio feedback
+      // Visual and immediate multi-layered audio feedback
       setCurrentGear(gearKey);
-      soundEngine.playShift();
+      soundEngine.playShift(gearKey);
       setIsShifting(true);
 
       // Execute shift in tmux
@@ -119,7 +119,7 @@ export default function App() {
     };
   }, [isDemoMode, handleSelectGear]);
 
-  // Global Keyboard Shortcuts (1-4, R, N, D)
+  // Global Keyboard Shortcuts (1-4, R, N, D, M)
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Ignore keystrokes when typing inside inputs
@@ -147,6 +147,11 @@ export default function App() {
       } else if (key === 'D') {
         e.preventDefault();
         setIsDemoMode((prev) => !prev);
+      } else if (key === 'M') {
+        e.preventDefault();
+        const newMuted = !soundEngine.isMuted();
+        soundEngine.setMuted(newMuted);
+        setSoundMuted(newMuted);
       }
     };
 

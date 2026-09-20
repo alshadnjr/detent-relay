@@ -1,138 +1,316 @@
-// Skeuomorphic mechanical sound synthesizer using Web Audio API
-// Generates realistic metallic shifter gate clicks, latch thuds, and electronic chimes
+// Realistic Skeuomorphic Mechanical Sound Synthesizer using Web Audio API
+// Synthesizes layered mechanical gear shifts, H-gate clicks, and body resonance
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.noiseBuffer = null;
     this.muted = false;
+    this.volume = 0.8;
+    this.sampleBuffers = {
+      engage: null,
+      neutral: null,
+      reset: null,
+    };
+    this.lastNeutralTime = 0;
+
+    // Load persisted volume & mute state
+    if (typeof window !== 'undefined') {
+      const savedMuted = localStorage.getItem('gemini_shift_muted');
+      const savedVol = localStorage.getItem('gemini_shift_volume');
+      if (savedMuted !== null) this.muted = savedMuted === 'true';
+      if (savedVol !== null) this.volume = Math.max(0, Math.min(1, parseFloat(savedVol)));
+
+      // Eagerly initialize audio and resume on first user interaction
+      this.init();
+      const resumeAudio = () => {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      };
+      window.addEventListener('pointerdown', resumeAudio, { once: true });
+      window.addEventListener('keydown', resumeAudio, { once: true });
+
+      // Preload custom audio samples if present in /assets/sounds/
+      this.loadCustomSamples();
+    }
   }
 
   init() {
-    if (!this.ctx && typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+    if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+        this.generateNoiseBuffer();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+  }
+
+  generateNoiseBuffer() {
+    if (!this.ctx) return;
+    const duration = 1.0;
+    const bufferSize = this.ctx.sampleRate * duration;
+    this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = this.noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+  }
+
+  async loadCustomSamples() {
+    if (typeof window === 'undefined' || !this.ctx) return;
+    const samples = [
+      { key: 'engage', url: '/assets/sounds/engage.mp3' },
+      { key: 'neutral', url: '/assets/sounds/neutral.mp3' },
+      { key: 'reset', url: '/assets/sounds/reset.mp3' },
+    ];
+
+    for (const { key, url } of samples) {
+      try {
+        const response = await fetch(url);
+        if (response.ok) {
+          const arrayBuffer = await response.arrayBuffer();
+          this.sampleBuffers[key] = await this.ctx.decodeAudioData(arrayBuffer);
+        }
+      } catch {
+        // Fall back to synthetic audio if sample not found
+      }
     }
   }
 
   setMuted(muted) {
-    this.muted = muted;
+    this.muted = Boolean(muted);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('gemini_shift_muted', String(this.muted));
+    }
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
+    }
   }
 
   isMuted() {
     return this.muted;
   }
 
-  // Realistic mechanical gear latch (metallic clack + heavy rod seat)
-  playShift() {
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('gemini_shift_volume', String(this.volume));
+    }
+    if (this.masterGain && this.ctx && !this.muted) {
+      this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+    }
+  }
+
+  getVolume() {
+    return this.volume;
+  }
+
+  // Play pre-decoded sample if available
+  playSample(key) {
+    if (this.sampleBuffers[key] && this.ctx && !this.muted) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.sampleBuffers[key];
+      source.connect(this.masterGain);
+      source.start();
+      return true;
+    }
+    return false;
+  }
+
+  // 1. Realistic Multi-Layered Gear Shift Sound
+  playShift(gearKey = '1') {
     if (this.muted) return;
     this.init();
+    if (!this.ctx || this.ctx.state === 'suspended') {
+      this.ctx?.resume();
+    }
     if (!this.ctx) return;
+
+    // Check if custom audio sample is available
+    if (gearKey === 'R' && this.playSample('reset')) return;
+    if (this.playSample('engage')) return;
 
     const t = this.ctx.currentTime;
 
-    // 1. Initial sharp metal click (gate contact)
-    const clickOsc = this.ctx.createOscillator();
-    const clickGain = this.ctx.createGain();
-    clickOsc.type = 'triangle';
-    clickOsc.frequency.setValueAtTime(1800, t);
-    clickOsc.frequency.exponentialRampToValueAtTime(320, t + 0.04);
+    // Gear specific base pitch variation (±5%) + subtle random jitter (±2%)
+    const gearPitchMap = {
+      '1': 1.04,
+      '2': 1.00,
+      '3': 0.96,
+      '4': 1.02,
+      'R': 0.93,
+    };
+    const baseRatio = gearPitchMap[gearKey] || 1.0;
+    const randomJitter = 1 + (Math.random() * 0.04 - 0.02);
+    const pitch = baseRatio * randomJitter;
+    const isReset = gearKey === 'R';
 
-    clickGain.gain.setValueAtTime(0.35, t);
-    clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    // Layer a) Short sharp metallic click (bandpass-filtered noise burst, ~8-14 ms)
+    if (this.noiseBuffer) {
+      const noiseSource = this.ctx.createBufferSource();
+      noiseSource.buffer = this.noiseBuffer;
 
-    clickOsc.connect(clickGain);
-    clickGain.connect(this.ctx.destination);
+      const clickFilter = this.ctx.createBiquadFilter();
+      clickFilter.type = 'bandpass';
+      clickFilter.frequency.setValueAtTime((isReset ? 3200 : 4200) * pitch, t);
+      clickFilter.Q.setValueAtTime(3.8, t);
 
-    clickOsc.start(t);
-    clickOsc.stop(t + 0.05);
+      const clickGain = this.ctx.createGain();
+      const clickVol = isReset ? 0.32 : 0.48;
+      clickGain.gain.setValueAtTime(clickVol, t);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.014);
 
-    // 2. Resonant metallic ping (chrome ring vibration)
-    const pingOsc = this.ctx.createOscillator();
-    const pingGain = this.ctx.createGain();
-    pingOsc.type = 'sine';
-    pingOsc.frequency.setValueAtTime(840, t + 0.01);
-    pingOsc.frequency.exponentialRampToValueAtTime(620, t + 0.09);
+      noiseSource.connect(clickFilter);
+      clickFilter.connect(clickGain);
+      clickGain.connect(this.masterGain);
 
-    pingGain.gain.setValueAtTime(0.2, t + 0.01);
-    pingGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      noiseSource.start(t);
+      noiseSource.stop(t + 0.016);
+    }
 
-    pingOsc.connect(pingGain);
-    pingGain.connect(this.ctx.destination);
+    // Layer b) Low mechanical thunk (sine/triangle with fast exponential decay, ~120 ms)
+    const thunkOsc = this.ctx.createOscillator();
+    const thunkGain = this.ctx.createGain();
+    thunkOsc.type = isReset ? 'sine' : 'triangle';
 
-    pingOsc.start(t + 0.01);
-    pingOsc.stop(t + 0.11);
+    const startFreq = (isReset ? 78 : 95) * pitch;
+    const endFreq = isReset ? 38 : 45;
+    thunkOsc.frequency.setValueAtTime(startFreq, t);
+    thunkOsc.frequency.exponentialRampToValueAtTime(endFreq, t + 0.09);
 
-    // 3. Heavy mechanical thud (gear shaft engagement)
-    const thudOsc = this.ctx.createOscillator();
-    const thudGain = this.ctx.createGain();
-    thudOsc.type = 'sine';
-    thudOsc.frequency.setValueAtTime(160, t + 0.02);
-    thudOsc.frequency.exponentialRampToValueAtTime(45, t + 0.08);
+    const thunkVol = isReset ? 0.45 : 0.65;
+    thunkGain.gain.setValueAtTime(thunkVol, t);
+    thunkGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
 
-    thudGain.gain.setValueAtTime(0.5, t + 0.02);
-    thudGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    thunkOsc.connect(thunkGain);
+    thunkGain.connect(this.masterGain);
 
-    thudOsc.connect(thudGain);
-    thudGain.connect(this.ctx.destination);
+    thunkOsc.start(t);
+    thunkOsc.stop(t + 0.13);
 
-    thudOsc.start(t + 0.02);
-    thudOsc.stop(t + 0.1);
+    // Layer c) Soft console body resonance (filtered noise tail, ~90-140 ms)
+    if (this.noiseBuffer) {
+      const resSource = this.ctx.createBufferSource();
+      resSource.buffer = this.noiseBuffer;
+
+      const resFilter = this.ctx.createBiquadFilter();
+      resFilter.type = 'bandpass';
+      resFilter.frequency.setValueAtTime(560 * pitch, t);
+      resFilter.Q.setValueAtTime(2.2, t);
+
+      const resGain = this.ctx.createGain();
+      resGain.gain.setValueAtTime(0.22, t + 0.004);
+      resGain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+
+      resSource.connect(resFilter);
+      resFilter.connect(resGain);
+      resGain.connect(this.masterGain);
+
+      resSource.start(t + 0.004);
+      resSource.stop(t + 0.12);
+    }
   }
 
-  // Neutral gate transition click
+  // 2. Light metallic click when crossing the neutral crossbar
   playNeutral() {
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
 
+    // Rate-limit neutral clicks so rapid oscillations don't spam
+    const now = Date.now();
+    if (now - this.lastNeutralTime < 90) return;
+    this.lastNeutralTime = now;
+
+    if (this.playSample('neutral')) return;
+
     const t = this.ctx.currentTime;
+
+    // Short metallic friction click
+    if (this.noiseBuffer) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2800 + Math.random() * 300, t);
+      filter.Q.setValueAtTime(3.0, t);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      noise.start(t);
+      noise.stop(t + 0.02);
+    }
+
+    // High pitch subtle snap
     const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
+    const oscGain = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(950, t);
-    osc.frequency.exponentialRampToValueAtTime(400, t + 0.035);
+    osc.frequency.setValueAtTime(820, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.025);
 
-    gain.gain.setValueAtTime(0.25, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    oscGain.gain.setValueAtTime(0.12, t);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    osc.connect(oscGain);
+    oscGain.connect(this.masterGain);
 
     osc.start(t);
-    osc.stop(t + 0.045);
+    osc.stop(t + 0.035);
   }
 
-  // Error / Session missing sound
+  // 3. Command Failure / Grind Tone
   playError() {
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
 
     const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
+
+    // Dual detuned low sawtooth oscillators (mechanical grind)
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(220, t);
-    osc.frequency.setValueAtTime(180, t + 0.08);
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(140, t);
+    osc1.frequency.exponentialRampToValueAtTime(80, t + 0.2);
 
-    gain.gain.setValueAtTime(0.2, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(148, t);
+    osc2.frequency.exponentialRampToValueAtTime(86, t + 0.2);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(480, t);
 
-    osc.start(t);
-    osc.stop(t + 0.2);
+    gain.gain.setValueAtTime(0.35, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc1.start(t);
+    osc2.start(t);
+    osc1.stop(t + 0.23);
+    osc2.stop(t + 0.23);
   }
 
-  // Confirmation beep
+  // 4. Subtle CLI Sync Confirmation Chime
   playSyncBeep() {
     if (this.muted) return;
     this.init();
@@ -143,17 +321,17 @@ class SoundEngine {
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(1400, t);
-    osc.frequency.setValueAtTime(2100, t + 0.03);
+    osc.frequency.setValueAtTime(1500, t);
+    osc.frequency.setValueAtTime(2200, t + 0.025);
 
-    gain.gain.setValueAtTime(0.08, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
 
     osc.start(t);
-    osc.stop(t + 0.08);
+    osc.stop(t + 0.07);
   }
 }
 

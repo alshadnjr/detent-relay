@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Save, RefreshCw, Send, Sliders, CheckCircle2, AlertCircle } from 'lucide-react';
 import { tmuxClient } from '../utils/tmuxClient';
+import { soundEngine } from '../audio/soundEffects';
 
 export default function SettingsModal({
   isOpen,
@@ -153,6 +154,29 @@ export default function SettingsModal({
                     setFormData((prev) => ({ ...prev, defaultSession: e.target.value }))
                   }
                   className="bg-[#0a0d13] rounded px-2.5 py-1.5 text-xs font-mono text-[#cbd5e1] border border-[#1e293b] focus:border-cyan-400 outline-none"
+                />
+              </div>
+
+              {/* Sound & Volume Settings */}
+              <div className="p-3 rounded-lg bg-[#0a0d13] border border-[#1b2333] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-mono text-[#64748b]">Mechanical Audio Volume:</label>
+                  <span className="text-[10px] font-mono text-cyan-400 font-bold">
+                    {Math.round(soundEngine.getVolume() * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  defaultValue={soundEngine.getVolume()}
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    soundEngine.setVolume(v);
+                  }}
+                  onMouseUp={() => soundEngine.playShift('1')}
+                  className="w-full accent-cyan-400 bg-[#1e293b] h-1.5 rounded-lg cursor-pointer"
                 />
               </div>
 
