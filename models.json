@@ -1,0 +1,59 @@
+{
+  "defaultSession": "gemshift0",
+  "targetPane": "gemshift0:0.0",
+  "soundEnabled": true,
+  "hapticFeedback": true,
+  "syncIntervalMs": 1500,
+  "gears": {
+    "1": {
+      "key": "1",
+      "name": "Flash-Lite",
+      "modelId": "gemini-3.1-flash-lite",
+      "command": "/model set gemini-3.1-flash-lite",
+      "description": "Ultra-fast, lowest latency, token-efficient",
+      "tag": "SPEED",
+      "color": "#38bdf8",
+      "glowColor": "rgba(56, 189, 248, 0.6)"
+    },
+    "2": {
+      "key": "2",
+      "name": "Flash",
+      "modelId": "gemini-2.5-flash",
+      "command": "/model set gemini-2.5-flash",
+      "description": "Balanced high performance & intelligence",
+      "tag": "BALANCED",
+      "color": "#fbbf24",
+      "glowColor": "rgba(251, 191, 36, 0.6)"
+    },
+    "3": {
+      "key": "3",
+      "name": "Pro",
+      "modelId": "gemini-2.5-pro",
+      "command": "/model set gemini-2.5-pro",
+      "description": "Maximum reasoning, deep code architecture",
+      "tag": "COMPLEX",
+      "color": "#a855f7",
+      "glowColor": "rgba(168, 85, 247, 0.6)"
+    },
+    "4": {
+      "key": "4",
+      "name": "Auto",
+      "modelId": "auto",
+      "command": "/model set auto",
+      "description": "Dynamic task-aware routing",
+      "tag": "DEFAULT",
+      "color": "#34d399",
+      "glowColor": "rgba(52, 211, 153, 0.6)"
+    },
+    "R": {
+      "key": "R",
+      "name": "Reset",
+      "modelId": "auto",
+      "command": "/model set auto",
+      "description": "Reset session & restore default model",
+      "tag": "RESET",
+      "color": "#f43f5e",
+      "glowColor": "rgba(244, 63, 94, 0.6)"
+    }
+  }
+}
