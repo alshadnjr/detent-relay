@@ -1,0 +1,242 @@
+import React, { useRef } from 'react';
+import { motion } from 'framer-motion';
+import { soundEngine } from '../audio/soundEffects';
+
+// Gate Slot Positions in pixels relative to center (0,0)
+export const GATE_POSITIONS = {
+  '1': { x: -68, y: -68, label: '1', key: '1' },
+  '2': { x: -68, y: 68, label: '2', key: '2' },
+  '3': { x: 0, y: -68, label: '3', key: '3' },
+  '4': { x: 0, y: 68, label: '4', key: '4' },
+  'R': { x: 68, y: 68, label: 'R', key: 'R' },
+  'N': { x: 0, y: 0, label: 'N', key: 'N' },
+};
+
+export default function ShifterGate({
+  currentGear,
+  onSelectGear,
+  gearsConfig,
+}) {
+  const containerRef = useRef(null);
+  const targetPos = GATE_POSITIONS[currentGear] || GATE_POSITIONS['N'];
+
+  // Fine-tuned spring physics for ultra-smooth tactile glide and heavy mechanical snap
+  const springConfig = {
+    type: 'spring',
+    stiffness: 360,
+    damping: 24,
+    mass: 0.95,
+  };
+
+  // Calculate 3D tilt angles for the mechanical lever rod
+  const tiltX = (targetPos.y / 68) * -12; // Tilts forward/back
+  const tiltY = (targetPos.x / 68) * 14;  // Tilts left/right
+
+  // Find closest slot when user finishes dragging
+  const handleDragEnd = (_event, info) => {
+    const currentX = targetPos.x + info.offset.x;
+    const currentY = targetPos.y + info.offset.y;
+
+    let closestGear = 'N';
+    let minDistance = Infinity;
+
+    // Evaluate distance to each slot
+    Object.entries(GATE_POSITIONS).forEach(([gear, pos]) => {
+      const dist = Math.hypot(currentX - pos.x, currentY - pos.y);
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestGear = gear;
+      }
+    });
+
+    if (minDistance < 52 && closestGear !== 'N') {
+      onSelectGear(closestGear);
+    } else {
+      // Snap back to current gear or neutral
+      onSelectGear(currentGear);
+      soundEngine.playNeutral();
+    }
+  };
+
+  return (
+    <div className="relative w-full flex flex-col items-center justify-center py-1.5 px-3 select-none perspective-[800px]">
+      {/* Outer Console Console Bezel with Dark Aluminum Finish */}
+      <div className="relative w-[320px] h-[290px] rounded-3xl p-3 bg-gradient-to-b from-[#1c202a] via-[#12151c] to-[#0a0c10] border border-[#2d3444] shadow-[0_12px_32px_rgba(0,0,0,0.9),inset_0_1px_2px_rgba(255,255,255,0.15)] flex items-center justify-center">
+        {/* 4 Corner Industrial Screws */}
+        <div className="screw top-3 left-3" />
+        <div className="screw top-3 right-3" />
+        <div className="screw bottom-3 left-3" />
+        <div className="screw bottom-3 right-3" />
+
+        {/* Polished Chrome Shift Gate Faceplate */}
+        <div
+          ref={containerRef}
+          className="chrome-plate relative w-[274px] h-[246px] rounded-2xl p-4 flex items-center justify-center overflow-hidden border border-[#94a3b8]/40 shadow-[0_6px_20px_rgba(0,0,0,0.8),inset_0_2px_4px_rgba(255,255,255,0.8),inset_0_-2px_4px_rgba(0,0,0,0.6)]"
+          style={{
+            background: 'linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 25%, #94a3b8 50%, #64748b 75%, #475569 100%)',
+          }}
+        >
+          {/* Anisotropic Brushed Metal Highlight */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/25 to-white/45 pointer-events-none opacity-60" />
+
+          {/* Recessed Leather Gaiter / Bellows Layer below the gate cutouts */}
+          <div className="absolute inset-4 rounded-xl bg-[#090b0e] border border-[#1b212d] shadow-[inset_0_6px_16px_rgba(0,0,0,0.95)] overflow-hidden">
+            <div className="leather-texture absolute inset-0 opacity-40" />
+            
+            {/* Dynamic slot ambient lighting glow */}
+            <div
+              className="absolute w-36 h-36 rounded-full blur-2xl transition-all duration-500 pointer-events-none opacity-45 -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: `calc(50% + ${targetPos.x}px)`,
+                top: `calc(50% + ${targetPos.y}px)`,
+                backgroundColor: gearsConfig[currentGear]?.color || '#38bdf8',
+              }}
+            />
+          </div>
+
+          {/* SVG H-Pattern Gate Channels and Depth Shadows */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg
+              viewBox="0 0 240 220"
+              className="w-[240px] h-[220px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+            >
+              {/* Left Column (1 to 2) */}
+              <rect x="42" y="32" width="22" height="156" rx="11" fill="#06070a" stroke="#1e293b" strokeWidth="2.5" />
+              {/* Center Column (3 to 4) */}
+              <rect x="109" y="32" width="22" height="156" rx="11" fill="#06070a" stroke="#1e293b" strokeWidth="2.5" />
+              {/* Right Column (R only) */}
+              <rect x="176" y="100" width="22" height="88" rx="11" fill="#06070a" stroke="#1e293b" strokeWidth="2.5" />
+              {/* Cross Channel (Horizontal neutral rail) */}
+              <rect x="42" y="99" width="156" height="22" rx="4" fill="#06070a" stroke="#1e293b" strokeWidth="2.5" />
+            </svg>
+          </div>
+
+          {/* Interactive Slot Click Targets and Engraved Slot Indicators */}
+          {Object.entries(GATE_POSITIONS).map(([gear, pos]) => {
+            if (gear === 'N') return null;
+            const gearData = gearsConfig[gear];
+            const isEngaged = currentGear === gear;
+            const gearColor = gearData?.color || '#38bdf8';
+
+            return (
+              <button
+                key={gear}
+                onClick={() => onSelectGear(gear)}
+                className="absolute z-20 flex flex-col items-center justify-center w-12 h-12 -translate-x-1/2 -translate-y-1/2 group cursor-pointer"
+                style={{
+                  left: `calc(50% + ${pos.x}px)`,
+                  top: `calc(50% + ${pos.y}px)`,
+                }}
+                title={`Shift to Gear ${gear}: ${gearData?.name || gear}`}
+              >
+                {/* Slot Glow Indicator Dot */}
+                <div
+                  className={`w-3.5 h-3.5 rounded-full transition-all duration-300 border ${
+                    isEngaged
+                      ? 'scale-125 shadow-[0_0_14px_var(--glow)] border-white'
+                      : 'border-[#475569] bg-[#1e293b]/70 group-hover:border-[#94a3b8] group-hover:scale-110'
+                  }`}
+                  style={{
+                    backgroundColor: isEngaged ? gearColor : '#0f172a',
+                    '--glow': gearColor,
+                  }}
+                />
+
+                {/* Engraved Gear Digit on Chrome Plate */}
+                <span
+                  className={`absolute font-['Chakra_Petch'] font-black text-sm transition-all duration-300 select-none ${
+                    pos.y < 0 ? '-top-3.5' : '-bottom-3.5'
+                  } ${
+                    isEngaged
+                      ? 'scale-110 font-bold'
+                      : 'text-[#1e293b] group-hover:text-[#0f172a]'
+                  }`}
+                  style={{
+                    color: isEngaged ? gearColor : '#1e293b',
+                    textShadow: isEngaged
+                      ? `0 0 10px ${gearColor}, 0 1px 1px #fff`
+                      : '0 1px 1px rgba(255,255,255,0.7), 0 -1px 1px rgba(0,0,0,0.5)',
+                  }}
+                >
+                  {gear}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Central Neutral Slot click target */}
+          <button
+            onClick={() => onSelectGear('N')}
+            className="absolute z-10 w-10 h-10 -translate-x-1/2 -translate-y-1/2 rounded-full cursor-pointer opacity-0 hover:opacity-100 transition-opacity"
+            style={{ left: '50%', top: '50%' }}
+            title="Neutral"
+          />
+
+          {/* 3D Moving Shifter Lever Rod and Chrome Ball Knob */}
+          <motion.div
+            className="absolute z-30 cursor-grab active:cursor-grabbing flex items-center justify-center pointer-events-auto"
+            style={{
+              left: '50%',
+              top: '50%',
+            }}
+            animate={{
+              x: targetPos.x,
+              y: targetPos.y,
+              rotateX: tiltX,
+              rotateY: tiltY,
+            }}
+            transition={springConfig}
+            drag
+            dragConstraints={{
+              left: -74,
+              right: 74,
+              top: -74,
+              bottom: 74,
+            }}
+            dragElastic={0.08}
+            onDragEnd={handleDragEnd}
+          >
+            {/* Shifter Shaft Rod Shadow */}
+            <div className="absolute w-9 h-9 rounded-full bg-black/80 blur-md pointer-events-none translate-y-3" />
+
+            {/* Polished Chrome Sphere Knob */}
+            <div className="chrome-knob relative w-16 h-16 rounded-full flex items-center justify-center shadow-[0_14px_28px_rgba(0,0,0,0.9),0_6px_10px_rgba(0,0,0,0.7)]">
+              {/* Radial Specular Chrome Reflection */}
+              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-white via-[#cbd5e1] via-40% to-[#334155] border-2 border-white/60" />
+              
+              {/* Secondary Reflection Ring */}
+              <div className="absolute inset-1 rounded-full bg-gradient-to-tl from-[#1e293b] via-[#64748b] to-[#f8fafc] opacity-90 shadow-inner" />
+
+              {/* Gloss Highlight Crescent */}
+              <div className="absolute top-1 left-2 w-8 h-5 rounded-full bg-gradient-to-b from-white/90 to-transparent transform -rotate-25 blur-[0.5px]" />
+
+              {/* Top Metallic Badge with Shift Pattern Diagram */}
+              <div className="relative z-10 w-9 h-9 rounded-full bg-gradient-to-b from-[#0f172a] to-[#020617] border border-[#475569] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] flex flex-col items-center justify-center p-1">
+                {/* Miniature 6-speed H diagram */}
+                <div className="flex justify-between w-6 text-[6.5px] font-['Chakra_Petch'] font-bold text-[#94a3b8] leading-none">
+                  <span className={currentGear === '1' ? 'text-cyan-400 font-extrabold' : ''}>1</span>
+                  <span className={currentGear === '3' ? 'text-purple-400 font-extrabold' : ''}>3</span>
+                  <span className="text-[#475569]">|</span>
+                </div>
+                <div className="w-6 h-[1.5px] bg-[#475569] my-[1px] relative">
+                  {/* Active dot in knob center badge */}
+                  <div
+                    className="absolute w-1 h-1 rounded-full bg-cyan-400 -top-[1.25px] transition-all duration-300"
+                    style={{
+                      left: currentGear === '1' || currentGear === '2' ? '15%' : currentGear === '3' || currentGear === '4' ? '50%' : '85%',
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between w-6 text-[6.5px] font-['Chakra_Petch'] font-bold text-[#94a3b8] leading-none">
+                  <span className={currentGear === '2' ? 'text-amber-400 font-extrabold' : ''}>2</span>
+                  <span className={currentGear === '4' ? 'text-emerald-400 font-extrabold' : ''}>4</span>
+                  <span className={currentGear === 'R' ? 'text-rose-400 font-extrabold' : ''}>R</span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}

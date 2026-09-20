@@ -1,0 +1,136 @@
+/* Skeuomorphic styling tokens & textures for Gemini Shift */
+
+.window-drag {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Carbon Fiber Texture Pattern */
+.carbon-bg {
+  background: 
+    radial-gradient(black 15%, transparent 16%) 0 0,
+    radial-gradient(black 15%, transparent 16%) 8px 8px,
+    radial-gradient(rgba(255,255,255,.1) 15%, transparent 20%) 0 1px,
+    radial-gradient(rgba(255,255,255,.1) 15%, transparent 20%) 8px 9px;
+  background-color: #0c0f16;
+  background-size: 16px 16px;
+}
+
+/* Skeuomorphic Torx / Hex Screws */
+.screw {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #94a3b8 0%, #475569 50%, #1e293b 100%);
+  border: 1px solid #0f172a;
+  box-shadow: 
+    0 1px 2px rgba(0,0,0,0.8),
+    inset 0 1px 1px rgba(255,255,255,0.6);
+}
+
+.screw::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 1.5px;
+  background: #090d15;
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0.5px 0.5px rgba(255,255,255,0.3);
+}
+
+/* Engraved Text with Depth and Metallic Sheen */
+.engraved-title-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.engraved-text {
+  color: #121620;
+  text-shadow: 
+    -1px -1px 1px rgba(0, 0, 0, 0.9),
+    1px 1px 1px rgba(255, 255, 255, 0.25),
+    0 0 15px rgba(56, 189, 248, 0.15);
+  letter-spacing: 0.28em;
+}
+
+/* LCD Gauge Scanlines */
+.lcd-scanlines {
+  background: linear-gradient(
+    to bottom,
+    rgba(255,255,255,0),
+    rgba(255,255,255,0) 50%,
+    rgba(0, 0, 0, 0.45) 50%,
+    rgba(0, 0, 0, 0.45)
+  );
+  background-size: 100% 4px;
+}
+
+/* Polished Chrome Shift Gate Plate */
+.chrome-plate {
+  position: relative;
+  box-shadow: 
+    0 8px 24px rgba(0,0,0,0.85),
+    inset 0 2px 3px rgba(255,255,255,0.9),
+    inset 0 -3px 4px rgba(0,0,0,0.7);
+}
+
+/* Leather Texture Pattern for recessed gaiter */
+.leather-texture {
+  background-image: radial-gradient(#1e293b 10%, transparent 11%), radial-gradient(#0f172a 10%, transparent 11%);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+/* Chrome Sphere Knob Styling */
+.chrome-knob {
+  transition: transform 0.1s ease-out;
+}
+
+.chrome-knob:hover {
+  filter: brightness(1.05);
+}
+
+.chrome-knob:active {
+  transform: scale(0.96);
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.15s ease-out forwards;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252e3e;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #384863;
+}
