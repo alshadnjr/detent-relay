@@ -107,7 +107,7 @@ When working in the terminal with AI agents, switching between fast, lightweight
 ### 2. Install Gemini Shift
 Clone the repository and install dependencies:
 ```bash
-git clone https://github.com/alshadh/gemini-shift.git
+git clone https://github.com/alshadnjr/gemini-shift.git
 cd gemini-shift
 npm install
 npm run build
@@ -276,4 +276,4 @@ gemini-shift/
 
 ## 📄 License
 
-MIT © [Al Shadh](https://github.com/alshadh)
+MIT © [alshadnjr](https://github.com/alshadnjr)
