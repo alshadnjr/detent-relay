@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Gemini Shift Launcher
+# Starts or attaches to tmux session 'gemshift0' running Gemini CLI,
+# while launching the skeuomorphic Gear Shifter companion window.
+# ==============================================================================
+
+set -e
+
+# Resolve script directory and project root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+SESSION_NAME="${GEMINI_SHIFT_SESSION:-gemshift0}"
+IS_DEMO=0
+IS_GUI_ONLY=0
+
+# Help message
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+  cat << 'EOF'
+🏎️ Gemini Shift - Manual Gear Shifter for Gemini CLI
+
+Usage:
+  gemini-shift [options]
+
+Options:
+  --demo             Run in Demo Showcase mode (auto-cycles gears for screen recording)
+  --session <name>   Specify custom tmux session name (default: gemshift0)
+  --gui-only         Open only the Gear Shifter window without attaching tmux
+  --kill             Kill the active gemini-shift tmux session and clean up
+  -h, --help         Show this help message
+
+Quick Alias Setup:
+  Add this to ~/.zshrc or ~/.bashrc:
+    alias gemini="gemini-shift"
+EOF
+  exit 0
+fi
+
+# Parse arguments
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --demo)
+      IS_DEMO=1
+      IS_GUI_ONLY=1
+      shift
+      ;;
+    --gui-only)
+      IS_GUI_ONLY=1
+      shift
+      ;;
+    --session)
+      SESSION_NAME="$2"
+      shift 2
+      ;;
+    --kill)
+      echo "🛑 Terminating tmux session '$SESSION_NAME'..."
+      tmux kill-session -t "$SESSION_NAME" 2>/dev/null || true
+      pkill -f "electron .*gemini-shift" 2>/dev/null || true
+      echo "✅ Cleaned up."
+      exit 0
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+# Ensure dist is built if missing
+if [ ! -d "$PROJECT_ROOT/dist" ]; then
+  echo "📦 Building Gemini Shift frontend..."
+  (cd "$PROJECT_ROOT" && npm run build >/dev/null 2>&1)
+fi
+
+ELECTRON_BIN="$PROJECT_ROOT/node_modules/.bin/electron"
+if [ ! -x "$ELECTRON_BIN" ]; then
+  ELECTRON_BIN="electron"
+fi
+
+# If Demo Mode is requested, launch Electron immediately without tmux
+if [ "$IS_DEMO" -eq 1 ]; then
+  echo "🏎️  Launching Gemini Shift in Demo Showcase Mode..."
+  (
+    cd "$PROJECT_ROOT"
+    NODE_ENV=production "$ELECTRON_BIN" . --demo --session="$SESSION_NAME"
+  )
+  exit 0
+fi
+
+# 1. Dependency checks for live mode
+if ! command -v tmux >/dev/null 2>&1; then
+  echo "❌ Error: 'tmux' is required but not installed."
+  echo "   Install it with: brew install tmux (macOS) or sudo apt install tmux (Linux)"
+  exit 1
+fi
+
+if ! command -v gemini >/dev/null 2>&1; then
+  echo "⚠️ Warning: 'gemini' CLI not found in PATH. Please verify installation."
+fi
+
+# 2. Check or create tmux session running gemini
+if ! tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+  echo "🚀 Initializing tmux session '$SESSION_NAME' with Gemini CLI..."
+  tmux new-session -d -s "$SESSION_NAME" -x 120 -y 40 "gemini"
+  sleep 1.2
+else
+  echo "🔗 Attaching to existing session '$SESSION_NAME'..."
+fi
+
+# 3. Launch the Gear Shifter Electron window in background
+echo "🏎️  Launching Gemini Shift Companion Window..."
+(
+  cd "$PROJECT_ROOT"
+  NODE_ENV=production "$ELECTRON_BIN" . --session="$SESSION_NAME" >/dev/null 2>&1
+) &
+SHIFTER_PID=$!
+
+# Trap signals for clean shutdown
+cleanup() {
+  if kill -0 "$SHIFTER_PID" 2>/dev/null; then
+    kill "$SHIFTER_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+if [ "$IS_GUI_ONLY" -eq 1 ]; then
+  echo "✨ Shifter GUI launched. (PID: $SHIFTER_PID)"
+  wait "$SHIFTER_PID"
+  exit 0
+fi
+
+# 4. Attach terminal to the tmux session
+echo "🕹️  Gemini Shift engaged! Shift gears with keys 1-4 & R in the Shifter window."
+tmux attach-session -t "$SESSION_NAME"
