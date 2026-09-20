@@ -18,9 +18,10 @@ let targetSession = 'gemshift0';
 let targetPane = 'gemshift0:0.0';
 let statusPollInterval = null;
 let isDemoMode = process.argv.includes('--demo');
+let isLiveMode = process.argv.includes('--live');
 
 let lastCommandStatus = {
-  command: isDemoMode ? 'Demo Mode Active' : 'Ready',
+  command: isDemoMode ? (isLiveMode ? 'Demo Mode (Live)' : 'Demo Mode (Simulation)') : 'Ready',
   success: true,
   timestamp: Date.now(),
 };
@@ -194,9 +195,9 @@ async function executeShiftGear(gearKey) {
     return { success: false, error: 'Unknown gear key' };
   }
 
-  if (isDemoMode) {
+  if (isDemoMode && !isLiveMode) {
     lastCommandStatus = {
-      command: gear.command,
+      command: `${gear.command} (simulated)`,
       gear: gearKey,
       modelId: gear.modelId,
       name: gear.name,

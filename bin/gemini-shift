@@ -38,11 +38,16 @@ EOF
 fi
 
 # Parse arguments
+IS_LIVE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo)
       IS_DEMO=1
       IS_GUI_ONLY=1
+      shift
+      ;;
+    --live)
+      IS_LIVE=1
       shift
       ;;
     --gui-only)
@@ -77,12 +82,16 @@ if [ ! -x "$ELECTRON_BIN" ]; then
   ELECTRON_BIN="electron"
 fi
 
-# If Demo Mode is requested, launch Electron immediately without tmux
+# If Demo Mode is requested, launch Electron immediately
 if [ "$IS_DEMO" -eq 1 ]; then
-  echo "🏎️  Launching Gemini Shift in Demo Showcase Mode..."
+  echo "🏎️  Launching Gemini Shift in Demo Showcase Mode$([ "$IS_LIVE" -eq 1 ] && echo ' (Live)' || echo ' (Simulation)')..."
   (
     cd "$PROJECT_ROOT"
-    NODE_ENV=production "$ELECTRON_BIN" . --demo --session="$SESSION_NAME"
+    if [ "$IS_LIVE" -eq 1 ]; then
+      NODE_ENV=production "$ELECTRON_BIN" . --demo --live --session="$SESSION_NAME"
+    else
+      NODE_ENV=production "$ELECTRON_BIN" . --demo --session="$SESSION_NAME"
+    fi
   )
   exit 0
 fi
