@@ -120,6 +120,38 @@ export default function LcdGauge({
             )}
           </div>
 
+          {/* Animated 12-Segment LED Tachometer Bar */}
+          <div className="relative z-10 flex items-center justify-between px-1 py-1 bg-[#040609] rounded border border-[#161c28]">
+            <span className="text-[7.5px] font-mono font-bold text-[#44526b] tracking-wider uppercase">
+              RPM ×1000
+            </span>
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seg) => {
+                const isRedline = seg > 10;
+                const isWarning = seg > 8 && seg <= 10;
+                const isLit = isShifting ? seg <= 11 : seg <= (currentGear === 'N' ? 2 : (parseInt(currentGear) || 4) + 2);
+                let segColor = isLit
+                  ? isRedline
+                    ? '#f43f5e'
+                    : isWarning
+                    ? '#f59e0b'
+                    : '#10b981'
+                  : '#131b28';
+
+                return (
+                  <div
+                    key={seg}
+                    className="w-3.5 h-1.5 rounded-[1px] transition-all duration-200"
+                    style={{
+                      backgroundColor: segColor,
+                      boxShadow: isLit ? `0 0 6px ${segColor}` : 'none',
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
           {/* Bottom Last Command Readout Line */}
           <div className="relative z-10 pt-1.5 border-t border-[#1b2334] flex items-center justify-between text-[10px] font-mono">
             <div className="flex items-center gap-1.5 truncate max-w-[270px]">
