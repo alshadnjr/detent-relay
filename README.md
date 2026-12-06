@@ -1,4 +1,4 @@
-# 🏎️ Gemini Shift
+# 🏎️ Detent Relay
 
 <div align="center">
 
@@ -41,11 +41,11 @@
 
 ---
 
-## ⚡ Why Gemini Shift?
+## ⚡ Why Detent Relay?
 
 When working in the terminal with AI agents, switching between fast, lightweight models and deep reasoning models typically involves breaking your flow to type `/model set ...` or navigating multi-step dialogs.
 
-**Gemini Shift** turns model selection into a satisfying, tactile physical experience. Moving a manual 6-speed gear shifter on a floating companion console instantly drives your live Gemini CLI session in the background.
+**Detent Relay** turns model selection into a satisfying, tactile physical experience. Moving a manual 6-speed gear shifter on a floating companion console instantly drives your live Gemini CLI session in the background.
 
 ---
 
@@ -104,11 +104,11 @@ When working in the terminal with AI agents, switching between fast, lightweight
   ```
 - **Node.js** (v18+)
 
-### 2. Install Gemini Shift
+### 2. Install Detent Relay
 Clone the repository and install dependencies:
 ```bash
-git clone https://github.com/alshadnjr/gemini-shift.git
-cd gemini-shift
+git clone https://github.com/alshadnjr/detent-relay.git
+cd detent-relay
 npm install
 npm run build
 ```
@@ -123,7 +123,7 @@ npm link
 
 ## 🚀 Usage
 
-### 1. Start Gemini Shift
+### 1. Start Detent Relay
 Run the launcher from anywhere in your terminal:
 ```bash
 gemini-shift
@@ -179,7 +179,7 @@ gemini-shift --kill           # Kill active session and background processes
 
 ## 🛠️ Adding Custom Models in `models.json`
 
-Gears are fully configurable via [`models.json`](file:///Users/alshadh/.gemini/antigravity-ide/scratch/gemini-shift/models.json):
+Gears are fully configurable via [`models.json`](models.json):
 
 ```json
 {
@@ -247,7 +247,7 @@ If the window moves off-screen, simply delete `window-state.json` in the project
 ## 🏗️ Architecture
 
 ```
-gemini-shift/
+detent-relay/
 ├── bin/
 │   └── gemini-shift          # Shell launcher & tmux lifecycle manager
 ├── electron/
