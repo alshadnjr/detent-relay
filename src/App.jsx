@@ -189,7 +189,7 @@ export default function App() {
       {/* Top Header Plate with Engraved Title & Window Controls */}
       <EngravedHeader
         isAlive={tmuxStatus?.isAlive ?? false}
-        sessionName={config?.defaultSession || 'gemshift0'}
+        sessionName={config?.defaultSession || 'detent0'}
         alwaysOnTop={alwaysOnTop}
         onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
         soundMuted={soundMuted}
@@ -223,7 +223,7 @@ export default function App() {
 
       {/* Bottom Bezel Rim */}
       <div className="w-full pb-2 px-4 flex items-center justify-between text-[8px] font-mono text-[#434e63] border-t border-[#1a202c]">
-        <span>GEMINI-SHIFT v1.0</span>
+        <span>DETENT-RELAY v1.0</span>
         <span className="tracking-widest">DRAG • KEYS 1-4, R • DEMO [D]</span>
       </div>
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Gemini Shift Launcher
-# Starts or attaches to tmux session 'gemshift0' running Gemini CLI,
+# Detent Relay Launcher
+# Starts or attaches to tmux session 'detent0' running Gemini CLI,
 # while launching the skeuomorphic Gear Shifter companion window.
 # ==============================================================================
 
@@ -11,28 +11,28 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-SESSION_NAME="${GEMINI_SHIFT_SESSION:-gemshift0}"
+SESSION_NAME="${DETENT_RELAY_SESSION:-detent0}"
 IS_DEMO=0
 IS_GUI_ONLY=0
 
 # Help message
 if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
   cat << 'EOF'
-🏎️ Gemini Shift - Manual Gear Shifter for Gemini CLI
+Detent Relay - Manual Gear Shifter for Gemini CLI
 
 Usage:
-  gemini-shift [options]
+  detent-relay [options]
 
 Options:
   --demo             Run in Demo Showcase mode (auto-cycles gears for screen recording)
-  --session <name>   Specify custom tmux session name (default: gemshift0)
+  --session <name>   Specify custom tmux session name (default: detent0)
   --gui-only         Open only the Gear Shifter window without attaching tmux
-  --kill             Kill the active gemini-shift tmux session and clean up
+  --kill             Kill the active detent-relay tmux session and clean up
   -h, --help         Show this help message
 
 Quick Alias Setup:
   Add this to ~/.zshrc or ~/.bashrc:
-    alias gemini="gemini-shift"
+    alias gemini="detent-relay"
 EOF
   exit 0
 fi
@@ -59,10 +59,10 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --kill)
-      echo "🛑 Terminating tmux session '$SESSION_NAME'..."
+      echo "Terminating tmux session '$SESSION_NAME'..."
       tmux kill-session -t "$SESSION_NAME" 2>/dev/null || true
-      pkill -f "electron .*gemini-shift" 2>/dev/null || true
-      echo "✅ Cleaned up."
+      pkill -f "electron .*detent-relay" 2>/dev/null || true
+      echo "Cleaned up."
       exit 0
       ;;
     *)
@@ -71,9 +71,15 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Validate session name
+if ! [[ "$SESSION_NAME" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+  echo "Error: invalid session name '$SESSION_NAME' (use letters, digits, '-' or '_')."
+  exit 1
+fi
+
 # Ensure dist is built if missing
 if [ ! -d "$PROJECT_ROOT/dist" ]; then
-  echo "📦 Building Gemini Shift frontend..."
+  echo "Building Detent Relay frontend..."
   (cd "$PROJECT_ROOT" && npm run build >/dev/null 2>&1)
 fi
 
@@ -84,7 +90,7 @@ fi
 
 # If Demo Mode is requested, launch Electron immediately
 if [ "$IS_DEMO" -eq 1 ]; then
-  echo "🏎️  Launching Gemini Shift in Demo Showcase Mode$([ "$IS_LIVE" -eq 1 ] && echo ' (Live)' || echo ' (Simulation)')..."
+  echo "Launching Detent Relay in Demo Showcase Mode$([ "$IS_LIVE" -eq 1 ] && echo ' (Live)' || echo ' (Simulation)')..."
   (
     cd "$PROJECT_ROOT"
     if [ "$IS_LIVE" -eq 1 ]; then
@@ -98,26 +104,26 @@ fi
 
 # 1. Dependency checks for live mode
 if ! command -v tmux >/dev/null 2>&1; then
-  echo "❌ Error: 'tmux' is required but not installed."
-  echo "   Install it with: brew install tmux (macOS) or sudo apt install tmux (Linux)"
+  echo "Error: 'tmux' is required but not installed."
+  echo "Install it with: brew install tmux (macOS) or sudo apt install tmux (Linux)"
   exit 1
 fi
 
 if ! command -v gemini >/dev/null 2>&1; then
-  echo "⚠️ Warning: 'gemini' CLI not found in PATH. Please verify installation."
+  echo "Warning: 'gemini' CLI not found in PATH. Please verify installation."
 fi
 
 # 2. Check or create tmux session running gemini
 if ! tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
-  echo "🚀 Initializing tmux session '$SESSION_NAME' with Gemini CLI..."
+  echo "Initializing tmux session '$SESSION_NAME' with Gemini CLI..."
   tmux new-session -d -s "$SESSION_NAME" -x 120 -y 40 "gemini"
   sleep 1.2
 else
-  echo "🔗 Attaching to existing session '$SESSION_NAME'..."
+  echo "Attaching to existing session '$SESSION_NAME'..."
 fi
 
 # 3. Launch the Gear Shifter Electron window in background
-echo "🏎️  Launching Gemini Shift Companion Window..."
+echo "Launching Detent Relay Companion Window..."
 (
   cd "$PROJECT_ROOT"
   NODE_ENV=production "$ELECTRON_BIN" . --session="$SESSION_NAME" >/dev/null 2>&1
@@ -133,11 +139,11 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if [ "$IS_GUI_ONLY" -eq 1 ]; then
-  echo "✨ Shifter GUI launched. (PID: $SHIFTER_PID)"
+  echo "Shifter GUI launched. (PID: $SHIFTER_PID)"
   wait "$SHIFTER_PID"
   exit 0
 fi
 
 # 4. Attach terminal to the tmux session
-echo "🕹️  Gemini Shift engaged! Shift gears with keys 1-4 & R in the Shifter window."
+echo "Detent Relay engaged. Shift gears with keys 1-4 & R in the Shifter window."
 tmux attach-session -t "$SESSION_NAME"

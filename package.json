@@ -5,12 +5,13 @@
   "main": "electron/main.js",
   "type": "module",
   "bin": {
-    "gemini-shift": "./bin/gemini-shift"
+    "detent-relay": "./bin/detent-relay"
   },
   "scripts": {
     "dev:vite": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test electron/tmuxSecurity.test.js",
     "start": "electron .",
     "dev": "concurrently -k \"npm run dev:vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
     "app": "cross-env NODE_ENV=production electron .",

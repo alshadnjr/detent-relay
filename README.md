@@ -1,111 +1,63 @@
-# 🏎️ Detent Relay
+# Detent Relay
 
-<div align="center">
+![CI](https://github.com/alshadnjr/detent-relay/actions/workflows/ci.yml/badge.svg)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org)
-[![Electron](https://img.shields.io/badge/Electron-v34-47848F?logo=electron)](https://www.electronjs.org/)
-[![React](https://img.shields.io/badge/React-v19-61DAFB?logo=react)](https://react.dev/)
-[![Framer Motion](https://img.shields.io/badge/Framer_Motion-Physics-black?logo=framer)](https://www.framer.com/motion/)
+A tactile, skeuomorphic manual gear shifter companion app for Gemini CLI with real-time `tmux` synchronization. Built with Electron, React, Framer Motion, Tailwind CSS, and the Web Audio API.
 
-<br />
+## Demo
 
-**A tactile, skeuomorphic manual transmission model switcher for Gemini CLI with real-time tmux synchronization.**
+![Detent Relay Demo](demo/demo.gif)
 
-<br />
+[Watch full MP4 demo](demo/demo.mp4)
 
+*Note: Demo recorded in web preview mode with simulated tmux state.*
+
+## Features
+
+- Skeuomorphic H-pattern gate with drag-and-drop chrome knob, magnetic slot snapping, and spring physics powered by Framer Motion.
+- Synthesized mechanical sound effects (metallic gate click, low seating thunk, body resonance, neutral click, error tone, sync chime) via Web Audio API.
+- Digital LCD gauge displaying active gear, model name, model ID, 12-segment LED tachometer, tmux heartbeat, and last command status.
+- Non-blocking `tmux` IPC bridge using `child_process.execFile` with explicit argument arrays (no shell-string interpolation).
+- Strict input validation for tmux session names, target panes, gear keys, commands, and saved `models.json` configuration.
+- Electron renderer isolation (`nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`).
+- Demo showcase mode (`--demo` flag or `D` hotkey) for cycling through gears without an active tmux session.
+- Configurable gear-to-model mapping via `models.json` or the in-app Settings modal.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React + Framer Motion Renderer] -->|contextBridge window.electronAPI| PL[Electron Preload Script]
+    PL -->|IPC invoke/send| MAIN[Electron Main Process]
+    MAIN -->|Validate session, pane, gear, command| SEC[electron/tmuxSecurity.js]
+    MAIN -->|execFile tmux args array| TMUX[tmux Session running Gemini CLI]
+    TMUX -->|capture-pane status poll| MAIN
+    MAIN -->|tmux-update event| UI
+    UI -->|Gear shift feedback| AUD[Web Audio SoundEngine]
 ```
-   ┌─────────────────────────────────────────────────────────┐
-   │                                                         │
-   │      [  DEMO SHOWCASE / SCREENSHOT PREVIEW  ]           │
-   │                                                         │
-   │            🏎️  G E M I N I   S H I F T                  │
-   │                                                         │
-   │          ╭───────────────────────────────────╮          │
-   │          │  GEAR 1: FLASH-LITE  ● SYNCED     │          │
-   │          │  STATUS: /model set gemini-3.1    │          │
-   │          ╰───────────────────────────────────╯          │
-   │                       ( 1 ) ( 3 )                       │
-   │                         |     |                         │
-   │                     ===[  N E U T R A L  ]===           │
-   │                         |     |     |                   │
-   │                       ( 2 ) ( 4 ) ( R )                 │
-   │                                                         │
-   └─────────────────────────────────────────────────────────┘
-```
-*(Drop your recorded demo GIF or screenshot here at `assets/hero-demo.gif`)*
 
-<br />
-
-</div>
-
----
-
-## ⚡ Why Detent Relay?
-
-When working in the terminal with AI agents, switching between fast, lightweight models and deep reasoning models typically involves breaking your flow to type `/model set ...` or navigating multi-step dialogs.
-
-**Detent Relay** turns model selection into a satisfying, tactile physical experience. Moving a manual 6-speed gear shifter on a floating companion console instantly drives your live Gemini CLI session in the background.
-
----
-
-## ✨ Features
-
-- **🕹️ Skeuomorphic Shift Console & Physics**:
-  - Polished chrome H-pattern gate faceplate with laser-cut channels and recessed leather gaiter.
-  - 3D spherical chrome knob with radial reflections, specular highlights, and shift schematic cap.
-  - Authentic spring physics powered by **Framer Motion** with drag-and-drop, magnetic slot snapping, and direct clicks.
-  - Web Audio API synthesized mechanical sounds: metallic gate clacks, resonant pings, and gear seating thuds.
-- **📟 Digital LCD Dashboard**:
-  - Oversized 7-segment gear number (`1`, `2`, `3`, `4`, `R`, `N`).
-  - Active model name, model ID, and category tags (`SPEED`, `BALANCED`, `COMPLEX`, `DEFAULT`, `RESET`).
-  - Real-time tmux connection heartbeat and live `/model` sync confirmation (`✓` / `✗`).
-- **⚡ Non-Blocking Tmux Automation**:
-  - Direct background key injection via `tmux send-keys` (`C-u` + command + `Enter`).
-  - Continuous pane buffer scanning confirms active model synchronization.
-  - Window position and size memory across launches.
-- **🎥 Demo Showcase Mode (`--demo`)**:
-  - Automated presentation cycle that shifts through all gears for clean video recording.
-- **⚙️ Hotkey & Config Customization**:
-  - Keyboard shortcuts (`1`-`4`, `R`, `N`, `D` for Demo).
-  - Modify models and session names anytime in `models.json` without writing code.
-
----
-
-## 🏎️ Gear Ratios & Model Mapping
+## Gear Ratios and Model Mapping
 
 | Gear | Position | Model Name | Gemini CLI Target | Description |
-| :---: | :---: | :--- | :--- | :--- |
-| **1** | Top-Left | **Flash-Lite** | `gemini-3.1-flash-lite` | Ultra-fast, lowest latency, token-efficient |
-| **2** | Bottom-Left | **Flash** | `gemini-2.5-flash` | Balanced speed and deep intelligence |
-| **3** | Top-Center | **Pro** | `gemini-2.5-pro` | Maximum reasoning, complex code architecture |
-| **4** | Bottom-Center | **Auto** | `auto` | Adaptive dynamic model routing |
-| **R** | Bottom-Right | **Reset** | `auto` | Restore default session model |
-| **N** | Center | **Neutral** | *Idle* | Disengaged state |
+| --- | --- | --- | --- | --- |
+| `1` | Top-Left | Flash-Lite | `gemini-3.1-flash-lite` | Ultra-fast, lowest latency, token-efficient |
+| `2` | Bottom-Left | Flash | `gemini-2.5-flash` | Balanced high performance and intelligence |
+| `3` | Top-Center | Pro | `gemini-2.5-pro` | Maximum reasoning, deep code architecture |
+| `4` | Bottom-Center | Auto | `auto` | Dynamic task-aware routing |
+| `R` | Bottom-Right | Reset | `auto` | Reset session and restore default model |
+| `N` | Center | Neutral | Idle | Disengaged state |
 
----
+## Quick Start
 
-## 📦 Installation
+### Prerequisites
 
-### 1. Prerequisites
-- **macOS** or **Linux**
-- **tmux** (3.0+)
-  ```bash
-  # macOS
-  brew install tmux
+- macOS or Linux
+- Node.js 18+
+- `tmux` 3.0+ (`brew install tmux` or `sudo apt install tmux`)
+- Gemini CLI (`gemini`)
 
-  # Linux (Ubuntu/Debian)
-  sudo apt install tmux
-  ```
-- **Gemini CLI** (`gemini-cli`)
-  ```bash
-  brew install gemini-cli
-  # or: npm install -g @google/gemini-cli
-  ```
-- **Node.js** (v18+)
+### Install and Build
 
-### 2. Install Detent Relay
-Clone the repository and install dependencies:
 ```bash
 git clone https://github.com/alshadnjr/detent-relay.git
 cd detent-relay
@@ -113,79 +65,55 @@ npm install
 npm run build
 ```
 
-To install globally so `gemini-shift` is available everywhere:
+To make the `detent-relay` command available globally:
+
 ```bash
 npm link
-# or: npm install -g .
 ```
 
----
+### Run
 
-## 🚀 Usage
+Start a tmux session with Gemini CLI and open the floating shifter window:
 
-### 1. Start Detent Relay
-Run the launcher from anywhere in your terminal:
 ```bash
-gemini-shift
+./bin/detent-relay
 ```
-This single command will:
-1. Initialize a tmux session named `gemshift0` with `gemini`.
-2. Open the always-on-top Gear Shifter window docked beside your terminal.
-3. Attach your terminal to the live session.
-4. Clean up the window automatically when you exit the session.
 
-### 2. Automatic Launch with `gemini` (Recommended)
-Add an alias to your `~/.zshrc` or `~/.bashrc`:
+Or run the web preview with mock tmux state:
+
 ```bash
-alias gemini="gemini-shift"
+npm run preview
 ```
-Reload your configuration:
+
+### CLI Options
+
 ```bash
-source ~/.zshrc
-```
-Now typing `gemini` opens both your interactive CLI and the floating shifter!
-
-### 3. Demo Showcase Mode (For Screen Recording)
-To record a showcase clip without needing an active tmux session:
-```bash
-gemini-shift --demo
-```
-Or press the **`D`** key inside the app to toggle demo mode on and off.
-
-### 4. CLI Flags
-```bash
-gemini-shift --help           # View help options
-gemini-shift --demo           # Launch in automated demo cycle
-gemini-shift --gui-only       # Open shifter window without attaching tmux
-gemini-shift --session mywork # Target a custom tmux session name
-gemini-shift --kill           # Kill active session and background processes
+detent-relay --help            # Show help options
+detent-relay --demo            # Launch in automated demo cycle (simulation)
+detent-relay --gui-only        # Open shifter window without attaching tmux
+detent-relay --session mywork  # Target a custom tmux session name
+detent-relay --kill            # Kill active session and background processes
 ```
 
----
+### Keyboard Shortcuts
 
-## 🎮 Controls & Keyboard Shortcuts
+- `1` - `4`: Shift directly into gears 1 through 4.
+- `R`: Shift into Reverse / Reset.
+- `N`: Shift to Neutral.
+- `D`: Toggle Demo Showcase mode.
+- `M`: Mute or unmute synthesized mechanical audio.
+- `Esc`: Close the Settings modal.
 
-- **Keys `1` – `4`**: Shift directly into Gears 1, 2, 3, or 4.
-- **Key `R`**: Shift into Reverse / Reset.
-- **Key `N`**: Shift to Neutral.
-- **Key `D`**: Toggle Automated Demo Showcase.
-- **Mouse Drag**: Grab the chrome knob and drag through gate slots.
-- **Click**: Click any gear slot or bottom quick-select badge.
-- **Pin Icon**: Toggle Always-on-Top floating mode.
-- **Speaker Icon**: Mute / Unmute mechanical sound effects.
-- **Settings Icon**: Open configuration editor.
+## Configuration (`models.json`)
 
----
-
-## 🛠️ Adding Custom Models in `models.json`
-
-Gears are fully configurable via [`models.json`](models.json):
+Gear definitions and default session settings live in `models.json`:
 
 ```json
 {
-  "defaultSession": "gemshift0",
-  "targetPane": "gemshift0:0.0",
+  "defaultSession": "detent0",
+  "targetPane": "detent0:0.0",
   "soundEnabled": true,
+  "hapticFeedback": true,
   "syncIntervalMs": 1500,
   "gears": {
     "1": {
@@ -193,7 +121,7 @@ Gears are fully configurable via [`models.json`](models.json):
       "name": "Flash-Lite",
       "modelId": "gemini-3.1-flash-lite",
       "command": "/model set gemini-3.1-flash-lite",
-      "description": "Ultra-fast, lowest latency",
+      "description": "Ultra-fast, lowest latency, token-efficient",
       "tag": "SPEED",
       "color": "#38bdf8",
       "glowColor": "rgba(56, 189, 248, 0.6)"
@@ -202,78 +130,39 @@ Gears are fully configurable via [`models.json`](models.json):
 }
 ```
 
-To assign a new model (such as a preview release or fine-tuned model):
-1. Update `modelId` (e.g. `"gemini-3.1-pro-preview"`).
-2. Update `command` to `"/model set <your-model-id>"`.
-3. Set your preferred `color` and display `name`.
+## Tech Stack
 
----
+- **Desktop Shell:** Electron 34 (`sandbox: true`, `contextIsolation: true`)
+- **Frontend:** React 19, Vite 6, Tailwind CSS 4, Framer Motion, Lucide React
+- **Audio:** Web Audio API procedural sound synthesis
+- **Terminal Bridge:** `tmux` via Node.js `child_process.execFile`
+- **Testing / CI:** Node.js built-in test runner (`node --test`), GitHub Actions
 
-## 🔧 Troubleshooting
+## Tests
 
-<details>
-<summary><b>1. "tmux: command not found"</b></summary>
-
-Install tmux via your package manager:
 ```bash
-brew install tmux       # macOS
-sudo apt install tmux   # Ubuntu/Debian
-```
-</details>
-
-<details>
-<summary><b>2. "No active tmux session" / Red status LED</b></summary>
-
-Make sure the tmux session name matches what is specified in `models.json` (default: `gemshift0`). Launching via `gemini-shift` manages this automatically. To start a custom session manually:
-```bash
-tmux new-session -d -s gemshift0 -x 120 -y 40 "gemini"
-```
-</details>
-
-<details>
-<summary><b>3. Model does not switch in Gemini CLI</b></summary>
-
-Gemini CLI v0.46.0+ uses `/model set <model-name>`. You can test direct command delivery from within the app by opening **Settings (⚙️) -> Tmux & Test -> Send Command**.
-</details>
-
-<details>
-<summary><b>4. Resetting window position</b></summary>
-
-If the window moves off-screen, simply delete `window-state.json` in the project directory to reset to default center coordinates.
-</details>
-
----
-
-## 🏗️ Architecture
-
-```
-detent-relay/
-├── bin/
-│   └── gemini-shift          # Shell launcher & tmux lifecycle manager
-├── electron/
-│   ├── main.js               # Electron main process & IPC tmux bridge
-│   └── preload.js            # Secure contextBridge API
-├── src/
-│   ├── audio/
-│   │   └── soundEffects.js   # Web Audio API mechanical sound synthesizer
-│   ├── components/
-│   │   ├── EngravedHeader.jsx# Skeuomorphic titanium header & torx screws
-│   │   ├── LcdGauge.jsx      # Digital LCD gauge & live sync ticker
-│   │   ├── ShifterGate.jsx   # Chrome H-pattern gate & Framer Motion physics
-│   │   ├── GearLabels.jsx    # Tactile gear badges & hotkey indicators
-│   │   └── SettingsModal.jsx # In-app configuration editor
-│   ├── utils/
-│   │   └── tmuxClient.js     # Renderer IPC wrapper
-│   ├── App.jsx               # App shell, hotkeys & demo loop
-│   ├── App.css               # Skeuomorphic textures & chrome bevels
-│   └── index.css             # Tailwind CSS & base resets
-├── models.json               # Gear-to-model configuration
-├── LICENSE                   # MIT License
-└── package.json              # Project manifest
+npm test
+npm run build
 ```
 
----
+The test suite in `electron/tmuxSecurity.test.js` covers session name validation, target pane validation, command sanitization/length checks, gear key lookup safety, and `models.json` validation.
 
-## 📄 License
+## Limitations
 
-MIT © [alshadnjr](https://github.com/alshadnjr)
+- **Electron version:** `package.json` pins Electron `^34.2.0`; `npm audit` reports 2 high-severity advisories tied to `electron` and `extract-zip` that require a breaking upgrade to Electron 45.
+- **Desktop binary runtime:** Live tmux shifting and `sandbox: true` inside the Electron shell depend on the platform Electron binary being installed (not blocked by `--ignore-scripts` / `allow-scripts`).
+- **Gemini CLI dependency:** Status detection parses `/model` output from the tmux pane buffer, which depends on Gemini CLI formatting.
+- **macOS/Linux only:** Requires `tmux`, which is not natively available on Windows without WSL.
+
+## Roadmap
+
+- Evaluate upgrading to a newer supported Electron major version to clear remaining audit advisories.
+- Add automated integration tests against a headless tmux session in CI.
+- Add optional custom sound pack documentation.
+- Support configurable keyboard shortcuts inside `models.json`.
+
+## Author
+
+- **S. Alshadh** ([alshadnjr](https://github.com/alshadnjr))
+
+License: MIT (see `LICENSE`).

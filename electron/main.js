@@ -1,11 +1,18 @@
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import path from 'path';
 import fs from 'fs';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
+import {
+  isValidSessionName,
+  isValidTargetPane,
+  validateCommand,
+  validateGearKey,
+  validateModelsConfig,
+} from './tmuxSecurity.js';
 
-const execPromise = promisify(exec);
+const execFilePromise = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
@@ -14,8 +21,8 @@ const modelsConfigPath = path.join(rootDir, 'models.json');
 const windowStatePath = path.join(rootDir, 'window-state.json');
 
 let modelsConfig = {};
-let targetSession = 'gemshift0';
-let targetPane = 'gemshift0:0.0';
+let targetSession = 'detent0';
+let targetPane = 'detent0:0.0';
 let statusPollInterval = null;
 let isDemoMode = process.argv.includes('--demo');
 let isLiveMode = process.argv.includes('--live');
@@ -29,11 +36,21 @@ let lastCommandStatus = {
 // Parse CLI flags or env vars
 const sessionArg = process.argv.find(arg => arg.startsWith('--session='));
 if (sessionArg) {
-  targetSession = sessionArg.split('=')[1];
-  targetPane = `${targetSession}:0.0`;
-} else if (process.env.GEMINI_SHIFT_SESSION) {
-  targetSession = process.env.GEMINI_SHIFT_SESSION;
-  targetPane = `${targetSession}:0.0`;
+  const candidate = sessionArg.slice('--session='.length);
+  if (isValidSessionName(candidate)) {
+    targetSession = candidate;
+    targetPane = `${targetSession}:0.0`;
+  } else {
+    console.warn(`Ignoring invalid --session value: ${candidate}`);
+  }
+} else if (process.env.DETENT_RELAY_SESSION) {
+  const candidate = process.env.DETENT_RELAY_SESSION;
+  if (isValidSessionName(candidate)) {
+    targetSession = candidate;
+    targetPane = `${targetSession}:0.0`;
+  } else {
+    console.warn(`Ignoring invalid DETENT_RELAY_SESSION value: ${candidate}`);
+  }
 }
 
 function loadWindowState() {
@@ -74,9 +91,12 @@ function loadConfig() {
     if (fs.existsSync(modelsConfigPath)) {
       const data = fs.readFileSync(modelsConfigPath, 'utf-8');
       modelsConfig = JSON.parse(data);
-      if (!sessionArg && modelsConfig.defaultSession) {
+      if (!sessionArg && modelsConfig.defaultSession && isValidSessionName(modelsConfig.defaultSession)) {
         targetSession = modelsConfig.defaultSession;
-        targetPane = modelsConfig.targetPane || `${targetSession}:0.0`;
+        targetPane =
+          modelsConfig.targetPane && isValidTargetPane(modelsConfig.targetPane)
+            ? modelsConfig.targetPane
+            : `${targetSession}:0.0`;
       }
     }
   } catch (err) {
@@ -85,12 +105,19 @@ function loadConfig() {
 }
 
 function saveConfig(newConfig) {
+  const check = validateModelsConfig(newConfig);
+  if (!check.ok) {
+    return { success: false, error: check.error };
+  }
   try {
     modelsConfig = newConfig;
     fs.writeFileSync(modelsConfigPath, JSON.stringify(newConfig, null, 2), 'utf-8');
     if (newConfig.defaultSession && !sessionArg) {
       targetSession = newConfig.defaultSession;
-      targetPane = newConfig.targetPane || `${targetSession}:0.0`;
+      targetPane =
+        newConfig.targetPane && isValidTargetPane(newConfig.targetPane)
+          ? newConfig.targetPane
+          : `${targetSession}:0.0`;
     }
     return { success: true };
   } catch (err) {
@@ -100,8 +127,9 @@ function saveConfig(newConfig) {
 }
 
 async function checkTmuxSession() {
+  if (!isValidSessionName(targetSession)) return false;
   try {
-    await execPromise(`tmux has-session -t ${targetSession}`);
+    await execFilePromise('tmux', ['has-session', '-t', targetSession]);
     return true;
   } catch {
     return false;
@@ -131,7 +159,7 @@ async function captureTmuxPane() {
       };
     }
 
-    const { stdout } = await execPromise(`tmux capture-pane -t ${targetPane} -p`);
+    const { stdout } = await execFilePromise('tmux', ['capture-pane', '-t', targetPane, '-p']);
     const lines = stdout.split('\n');
     let detectedModel = null;
 
@@ -184,16 +212,28 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function executeShiftGear(gearKey) {
   loadConfig();
-  const gear = modelsConfig.gears?.[gearKey];
-  if (!gear) {
+  if (!validateGearKey(gearKey, modelsConfig.gears)) {
     lastCommandStatus = {
-      command: `Unknown gear ${gearKey}`,
+      command: `Unknown gear ${String(gearKey)}`,
       success: false,
       timestamp: Date.now(),
       error: 'Gear not mapped',
     };
     return { success: false, error: 'Unknown gear key' };
   }
+  const gear = modelsConfig.gears[gearKey];
+  const cmdCheck = validateCommand(gear?.command);
+  if (!cmdCheck.ok) {
+    lastCommandStatus = {
+      command: String(gear?.command || ''),
+      gear: gearKey,
+      success: false,
+      timestamp: Date.now(),
+      error: cmdCheck.error,
+    };
+    return { success: false, error: cmdCheck.error };
+  }
+  const command = cmdCheck.value;
 
   if (isDemoMode && !isLiveMode) {
     lastCommandStatus = {
@@ -218,21 +258,21 @@ async function executeShiftGear(gearKey) {
     };
     return {
       success: false,
-      error: `tmux session '${targetSession}' is not running. Start it with gemini-shift!`,
+      error: `tmux session '${targetSession}' is not running. Start it with detent-relay!`,
     };
   }
 
   try {
     // 1. Clear input line with C-u
-    await execPromise(`tmux send-keys -t ${targetPane} C-u`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, 'C-u']);
     await sleep(80);
 
     // 2. Send command string with literal flag -l
-    await execPromise(`tmux send-keys -t ${targetPane} -l ${JSON.stringify(gear.command)}`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, '-l', '--', command]);
     await sleep(100);
 
     // 3. Send Enter
-    await execPromise(`tmux send-keys -t ${targetPane} Enter`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, 'Enter']);
 
     lastCommandStatus = {
       command: gear.command,
@@ -287,7 +327,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
     },
   });
 
@@ -342,12 +382,19 @@ ipcMain.handle('get-app-state', () => {
 });
 
 ipcMain.handle('send-command', async (_event, command) => {
+  const cmdCheck = validateCommand(command);
+  if (!cmdCheck.ok) {
+    return { success: false, error: cmdCheck.error };
+  }
+  if (!isValidTargetPane(targetPane)) {
+    return { success: false, error: 'Invalid target tmux pane' };
+  }
   try {
-    await execPromise(`tmux send-keys -t ${targetPane} C-u`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, 'C-u']);
     await sleep(60);
-    await execPromise(`tmux send-keys -t ${targetPane} -l ${JSON.stringify(command)}`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, '-l', '--', cmdCheck.value]);
     await sleep(80);
-    await execPromise(`tmux send-keys -t ${targetPane} Enter`);
+    await execFilePromise('tmux', ['send-keys', '-t', targetPane, 'Enter']);
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message };
