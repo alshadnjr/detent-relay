@@ -1,6 +1,6 @@
 {
-  "defaultSession": "gemshift0",
-  "targetPane": "gemshift0:0.0",
+  "defaultSession": "detent0",
+  "targetPane": "detent0:0.0",
   "soundEnabled": true,
   "hapticFeedback": true,
   "syncIntervalMs": 1500,

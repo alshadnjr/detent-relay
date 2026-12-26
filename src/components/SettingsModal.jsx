@@ -149,7 +149,7 @@ export default function SettingsModal({
                 <label className="text-[10px] font-mono text-[#64748b]">Default Tmux Session:</label>
                 <input
                   type="text"
-                  value={formData.defaultSession || 'gemshift0'}
+                  value={formData.defaultSession || 'detent0'}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, defaultSession: e.target.value }))
                   }

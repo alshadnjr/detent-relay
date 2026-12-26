@@ -17,8 +17,8 @@ class SoundEngine {
 
     // Load persisted volume & mute state
     if (typeof window !== 'undefined') {
-      const savedMuted = localStorage.getItem('gemini_shift_muted');
-      const savedVol = localStorage.getItem('gemini_shift_volume');
+      const savedMuted = localStorage.getItem('detent_relay_muted');
+      const savedVol = localStorage.getItem('detent_relay_volume');
       if (savedMuted !== null) this.muted = savedMuted === 'true';
       if (savedVol !== null) this.volume = Math.max(0, Math.min(1, parseFloat(savedVol)));
 
@@ -86,7 +86,7 @@ class SoundEngine {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('gemini_shift_muted', String(this.muted));
+      localStorage.setItem('detent_relay_muted', String(this.muted));
     }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
@@ -100,7 +100,7 @@ class SoundEngine {
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, val));
     if (typeof window !== 'undefined') {
-      localStorage.setItem('gemini_shift_volume', String(this.volume));
+      localStorage.setItem('detent_relay_volume', String(this.volume));
     }
     if (this.masterGain && this.ctx && !this.muted) {
       this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);

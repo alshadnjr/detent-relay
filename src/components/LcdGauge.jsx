@@ -41,7 +41,7 @@ export default function LcdGauge({
             <div className="flex items-center gap-1.5">
               <Terminal className="w-3 h-3 text-[#506385]" />
               <span className="tracking-wider uppercase font-semibold text-[#8fa0c0]">
-                {tmuxStatus?.pane || 'gemshift0:0.0'}
+                {tmuxStatus?.pane || 'detent0:0.0'}
               </span>
             </div>
 

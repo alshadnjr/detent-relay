@@ -17,7 +17,7 @@ export const tmuxClient = {
     const params = new URLSearchParams(window.location.search);
     return {
       isDemoMode: params.get('demo') === '1',
-      targetSession: 'gemshift0',
+      targetSession: 'detent0',
     };
   },
 
@@ -35,8 +35,8 @@ export const tmuxClient = {
     }
     return {
       isAlive: true,
-      session: 'gemshift0 (demo)',
-      pane: 'gemshift0:0.0',
+      session: 'detent0 (demo)',
+      pane: 'detent0:0.0',
       activeModel: 'gemini-2.5-flash',
       lastCommand: { command: '/model set gemini-2.5-flash', success: true, timestamp: Date.now() },
     };
@@ -47,8 +47,8 @@ export const tmuxClient = {
       return await window.electronAPI.getModelsConfig();
     }
     return {
-      defaultSession: 'gemshift0',
-      targetPane: 'gemshift0:0.0',
+      defaultSession: 'detent0',
+      targetPane: 'detent0:0.0',
       soundEnabled: true,
       gears: {
         "1": { key: "1", name: "Flash-Lite", modelId: "gemini-3.1-flash-lite", command: "/model set gemini-3.1-flash-lite", description: "Ultra-fast low latency", color: "#38bdf8", tag: "SPEED" },
@@ -89,8 +89,8 @@ export const tmuxClient = {
     const interval = setInterval(() => {
       callback({
         isAlive: true,
-        session: 'gemshift0 (demo)',
-        pane: 'gemshift0:0.0',
+        session: 'detent0 (demo)',
+        pane: 'detent0:0.0',
         activeModel: 'Auto',
         lastCommand: { command: 'Ready', success: true, timestamp: Date.now() },
       });

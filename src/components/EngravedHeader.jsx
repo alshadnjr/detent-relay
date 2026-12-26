@@ -107,7 +107,7 @@ export default function EngravedHeader({
       <div className="relative py-1 flex items-center justify-center">
         <div className="engraved-title-container text-center">
           <h1 className="engraved-text text-base font-extrabold tracking-[0.22em] uppercase font-['Chakra_Petch']">
-            GEMINI SHIFT
+            DETENT RELAY
           </h1>
           <div className="text-[8.5px] tracking-[0.3em] font-mono text-[#586376] uppercase -mt-0.5">
             MANUAL MODEL SELECTOR
