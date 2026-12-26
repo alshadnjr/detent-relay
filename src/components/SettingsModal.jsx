@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Save, RefreshCw, Send, Sliders, CheckCircle2, AlertCircle } from 'lucide-react';
 import { tmuxClient } from '../utils/tmuxClient';
 import { soundEngine } from '../audio/soundEffects';
@@ -9,10 +9,16 @@ export default function SettingsModal({
   config,
   onSaveConfig,
 }) {
-  const [formData, setFormData] = useState(config);
+  const [formData, setFormData] = useState(config || {});
   const [testCmd, setTestCmd] = useState('/model');
   const [testStatus, setTestStatus] = useState(null);
   const [activeTab, setActiveTab] = useState('models');
+
+  useEffect(() => {
+    if (isOpen) {
+      setFormData(config || {});
+    }
+  }, [isOpen, config]);
 
   if (!isOpen) return null;
 
@@ -97,7 +103,7 @@ export default function SettingsModal({
                 Edit gear assignments (saved to models.json):
               </span>
 
-              {Object.entries(formData.gears || {}).map(([key, gear]) => (
+              {Object.entries(formData?.gears || {}).map(([key, gear]) => (
                 <div
                   key={key}
                   className="p-2.5 rounded-lg bg-[#0a0d13] border border-[#1b2333] flex flex-col gap-2"
@@ -149,7 +155,7 @@ export default function SettingsModal({
                 <label className="text-[10px] font-mono text-[#64748b]">Default Tmux Session:</label>
                 <input
                   type="text"
-                  value={formData.defaultSession || 'detent0'}
+                  value={formData?.defaultSession || 'detent0'}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, defaultSession: e.target.value }))
                   }

@@ -10,7 +10,7 @@ A tactile, skeuomorphic manual gear shifter companion app for Gemini CLI with re
 
 [Watch full MP4 demo](demo/demo.mp4)
 
-*Note: Demo recorded in web preview mode with simulated tmux state.*
+*Note: Demo recorded from the live Electron desktop app connected to a real `tmux` session (`detent0`).*
 
 ## Features
 
