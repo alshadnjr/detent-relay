@@ -172,7 +172,7 @@ npm run test:e2e      # the desktop app with real tmux (on a server: xvfb-run -a
 npm run package       # build installers for this system into release/
 ```
 
-GitHub Actions also installs the packaged app on macOS and Ubuntu and checks that its commands arrive in tmux.
+GitHub Actions also builds the installers on macOS and Ubuntu, runs the packaged app on both, and checks that its commands arrive in tmux.
 
 ### Publishing a version
 

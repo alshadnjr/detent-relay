@@ -59,11 +59,11 @@ Branch: `feat/desktop-releases`
 ## Checked
 
 - 19 unit tests, including a real tmux server, and 8 tests of the desktop app.
-- Linux: the unpacked app and the AppImage contents were run against tmux. macOS and the `.deb` are installed and run in GitHub Actions.
+- Linux: the unpacked app and the AppImage contents were run against tmux. In GitHub Actions the `.deb` is installed and run on Ubuntu, and the packaged Apple silicon app is run on macOS.
 
 ## Unverified
 
-- The Intel Mac installer has not been run.
+- The Intel Mac app is built and its signature checked, but it has not been run. The `.dmg` files are built but not opened in a test.
 - A real Gemini CLI session. The tests check that the right text and Enter arrive in tmux.
 - The first-launch warning steps on macOS follow Apple's documented behaviour and were not tried on a Mac.
 - The remaining moderate `npm audit` findings are in packaging tools and are not part of the app.
