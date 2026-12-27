@@ -10,18 +10,18 @@ A tactile, skeuomorphic manual gear shifter companion app for Gemini CLI with re
 
 [Watch full MP4 demo](demo/demo.mp4)
 
-*Note: Demo recorded from the live Electron desktop app connected to a real `tmux` session (`detent0`).*
+*Recorded from the desktop app connected to a real `tmux` session.*
 
 ## Features
 
 - Skeuomorphic H-pattern gate with drag-and-drop chrome knob, magnetic slot snapping, and spring physics powered by Framer Motion.
 - Synthesized mechanical sound effects (metallic gate click, low seating thunk, body resonance, neutral click, error tone, sync chime) via Web Audio API.
 - Digital LCD gauge displaying active gear, model name, model ID, 12-segment LED tachometer, tmux heartbeat, and last command status.
-- Non-blocking `tmux` IPC bridge using `child_process.execFile` with explicit argument arrays (no shell-string interpolation).
+- Talks to `tmux` without a shell, using exact session names, one command at a time, so text cannot land in another session or get mixed up.
 - Strict input validation for tmux session names, target panes, gear keys, commands, and saved `models.json` configuration.
-- Electron renderer isolation (`nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`).
+- Locked-down window: sandboxed, no navigation to other pages, a strict content security policy, and no network requests.
 - Demo showcase mode (`--demo` flag or `D` hotkey) for cycling through gears without an active tmux session.
-- Configurable gear-to-model mapping via `models.json` or the in-app Settings modal.
+- Change which model each gear selects in Settings.
 
 ## Architecture
 
@@ -47,12 +47,31 @@ flowchart LR
 | `R` | Bottom-Right | Reset | `auto` | Reset session and restore default model |
 | `N` | Center | Neutral | Idle | Disengaged state |
 
-## Quick Start
+## Download
+
+Installers are on the [Releases page](https://github.com/alshadnjr/detent-relay/releases) once a version is published.
+
+| System | File | Notes |
+| --- | --- | --- |
+| macOS (Apple silicon) | `mac-arm64.dmg` | Needs tmux: `brew install tmux` |
+| macOS (Intel) | `mac-x64.dmg` | Needs tmux: `brew install tmux` |
+| Ubuntu, Debian | `linux-amd64.deb` | Installs tmux for you: `sudo apt install ./detent-relay-*.deb` |
+| Other Linux | `linux-x86_64.AppImage` | Needs tmux. Use the `.deb` on Ubuntu 24.04 or newer, which blocks the sandbox AppImages rely on |
+
+**macOS will warn you the first time**, because the app is not signed with a paid Apple certificate. After the warning, open System Settings, then Privacy & Security, and choose Open Anyway. You can compare the file with `SHA256SUMS.txt` from the release, or build it yourself.
+
+Then start Gemini CLI in tmux and open Detent Relay:
+
+```bash
+tmux new -s detent0 gemini
+```
+
+## Quick Start from source
 
 ### Prerequisites
 
 - macOS or Linux
-- Node.js 18+
+- Node.js 22.12+
 - `tmux` 3.0+ (`brew install tmux` or `sudo apt install tmux`)
 - Gemini CLI (`gemini`)
 
@@ -93,6 +112,7 @@ detent-relay --demo            # Launch in automated demo cycle (simulation)
 detent-relay --gui-only        # Open shifter window without attaching tmux
 detent-relay --session mywork  # Target a custom tmux session name
 detent-relay --kill            # Kill active session and background processes
+detent-relay --demo --live     # Demo cycle that really types into tmux
 ```
 
 ### Keyboard Shortcuts
@@ -106,7 +126,13 @@ detent-relay --kill            # Kill active session and background processes
 
 ## Configuration (`models.json`)
 
-Gear definitions and default session settings live in `models.json`:
+`models.json` holds the defaults. Changes made in Settings are saved in your user folder and take priority:
+
+- macOS: `~/Library/Application Support/Detent Relay/models.json`
+- Linux: `~/.config/Detent Relay/models.json`
+
+Delete that file to go back to the defaults. When running from source the folder is called `detent-relay`.
+
 
 ```json
 {
@@ -132,34 +158,42 @@ Gear definitions and default session settings live in `models.json`:
 
 ## Tech Stack
 
-- **Desktop Shell:** Electron 34 (`sandbox: true`, `contextIsolation: true`)
+- **Desktop Shell:** Electron 45, packaged with electron-builder
 - **Frontend:** React 19, Vite 6, Tailwind CSS 4, Framer Motion, Lucide React
 - **Audio:** Web Audio API procedural sound synthesis
 - **Terminal Bridge:** `tmux` via Node.js `child_process.execFile`
-- **Testing / CI:** Node.js built-in test runner (`node --test`), GitHub Actions
+- **Testing / CI:** Node.js test runner, Playwright, GitHub Actions on macOS and Ubuntu
 
 ## Tests
 
 ```bash
-npm test
-npm run build
+npm test              # settings, validation, and a real tmux server on a private socket
+npm run test:e2e      # the desktop app with real tmux (on a server: xvfb-run -a npm run test:e2e)
+npm run package       # build installers for this system into release/
 ```
 
-The test suite in `electron/tmuxSecurity.test.js` covers session name validation, target pane validation, command sanitization/length checks, gear key lookup safety, and `models.json` validation.
+GitHub Actions also installs the packaged app on macOS and Ubuntu and checks that its commands arrive in tmux.
+
+### Publishing a version
+
+1. Update `version` in `package.json` and merge it.
+2. Push a matching tag, for example `git tag v1.1.0 && git push origin v1.1.0`.
+3. Actions builds and tests the installers, then prepares a draft release. Review it on GitHub and press Publish.
 
 ## Limitations
 
-- **Electron version:** `package.json` pins Electron `^34.2.0`; `npm audit` reports 2 high-severity advisories tied to `electron` and `extract-zip` that require a breaking upgrade to Electron 45.
-- **Desktop binary runtime:** Live tmux shifting and `sandbox: true` inside the Electron shell depend on the platform Electron binary being installed (not blocked by `--ignore-scripts` / `allow-scripts`).
-- **Gemini CLI dependency:** Status detection parses `/model` output from the tmux pane buffer, which depends on Gemini CLI formatting.
-- **macOS/Linux only:** Requires `tmux`, which is not natively available on Windows without WSL.
+- **Not signed by Apple:** macOS shows a warning on first launch, and there are no automatic updates.
+- **Intel Macs:** that installer is built but not run in the automated tests.
+- **Pane numbering:** commands go to window 0, pane 0. If your tmux configuration starts counting at 1, set `targetPane` in your settings file, for example `detent0:1.1`.
+- **Gemini CLI dependency:** the active model is read from the text on screen, so a change in Gemini CLI's output can break that display.
+- **macOS and Linux only:** `tmux` is not available on Windows without WSL.
 
 ## Roadmap
 
-- Evaluate upgrading to a newer supported Electron major version to clear remaining audit advisories.
-- Add automated integration tests against a headless tmux session in CI.
-- Add optional custom sound pack documentation.
-- Support configurable keyboard shortcuts inside `models.json`.
+- Sign and notarize the macOS app.
+- Find the right pane automatically.
+- Support other command line tools.
+- Support configurable keyboard shortcuts.
 
 ## Author
 

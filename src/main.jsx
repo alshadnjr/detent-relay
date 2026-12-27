@@ -1,5 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource/chakra-petch/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/orbitron/latin-900.css';
 import App from './App.jsx';
 import './index.css';
 

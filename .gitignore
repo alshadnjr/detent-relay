@@ -36,3 +36,5 @@ window-state.json
 *.njsproj
 *.sln
 *.sw?
+
+fuses.txt

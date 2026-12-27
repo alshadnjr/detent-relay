@@ -26,3 +26,43 @@ Branch: `chore/pro-readme`
 - **Electron runtime with `sandbox: true`:** The Electron desktop binary was not downloaded because npm `allow-scripts` blocked Electron's `postinstall` script in this environment. Running `./node_modules/.bin/electron . --demo` locally after installing the Electron binary is required to verify runtime sandbox compatibility.
 - **Live tmux integration:** `tmux` shifting against a real `gemini` CLI session was not exercised in this automated run.
 - **Electron 45 upgrade:** Left unapplied because it is a major breaking change and `--force` is disallowed.
+
+---
+
+# Desktop releases and Electron 45
+
+Branch: `feat/desktop-releases`
+
+## Changes
+
+- Electron 34 to 45, which clears the two high-severity advisories.
+- Installers for macOS and Linux, and a workflow that prepares a draft release from a version tag.
+- Settings and window position are stored in the user folder.
+- Fonts ship with the app instead of loading from Google.
+- tmux and settings code moved out of `electron/main.js` into modules that can be tested.
+
+## Bugs fixed
+
+- Commands could be typed into the wrong tmux session. tmux matches names by prefix, so `detent0` also matched `detent0-work`.
+- After changing the session in Settings, commands still went to the old one.
+- `npm start` opened whatever was running on port 5173 and gave that page control of tmux.
+- Two quick shifts could mix their text together.
+- The knob was drawn 32px away from its slot in both directions.
+- The gear buttons were cut off at the bottom of the window.
+- `DETENT_RELAY_SESSION` was ignored by the app when a session was set in `models.json`.
+- Errors showed only the failed command. They now say what is wrong and how to fix it.
+- Settings that could not be saved gave no message.
+- "Test tmux send-keys" typed into tmux even in simulated demo mode.
+- The app looked for sound files that do not exist, and downloaded a spelling dictionary on Linux.
+
+## Checked
+
+- 19 unit tests, including a real tmux server, and 8 tests of the desktop app.
+- Linux: the unpacked app and the AppImage contents were run against tmux. macOS and the `.deb` are installed and run in GitHub Actions.
+
+## Unverified
+
+- The Intel Mac installer has not been run.
+- A real Gemini CLI session. The tests check that the right text and Enter arrive in tmux.
+- The first-launch warning steps on macOS follow Apple's documented behaviour and were not tried on a Mac.
+- The remaining moderate `npm audit` findings are in packaging tools and are not part of the app.

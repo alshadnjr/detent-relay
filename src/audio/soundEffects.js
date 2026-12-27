@@ -8,11 +8,6 @@ class SoundEngine {
     this.noiseBuffer = null;
     this.muted = false;
     this.volume = 0.8;
-    this.sampleBuffers = {
-      engage: null,
-      neutral: null,
-      reset: null,
-    };
     this.lastNeutralTime = 0;
 
     // Load persisted volume & mute state
@@ -31,9 +26,6 @@ class SoundEngine {
       };
       window.addEventListener('pointerdown', resumeAudio, { once: true });
       window.addEventListener('keydown', resumeAudio, { once: true });
-
-      // Preload custom audio samples if present in /assets/sounds/
-      this.loadCustomSamples();
     }
   }
 
@@ -59,27 +51,6 @@ class SoundEngine {
     const data = this.noiseBuffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
       data[i] = Math.random() * 2 - 1;
-    }
-  }
-
-  async loadCustomSamples() {
-    if (typeof window === 'undefined' || !this.ctx) return;
-    const samples = [
-      { key: 'engage', url: '/assets/sounds/engage.mp3' },
-      { key: 'neutral', url: '/assets/sounds/neutral.mp3' },
-      { key: 'reset', url: '/assets/sounds/reset.mp3' },
-    ];
-
-    for (const { key, url } of samples) {
-      try {
-        const response = await fetch(url);
-        if (response.ok) {
-          const arrayBuffer = await response.arrayBuffer();
-          this.sampleBuffers[key] = await this.ctx.decodeAudioData(arrayBuffer);
-        }
-      } catch {
-        // Fall back to synthetic audio if sample not found
-      }
     }
   }
 
@@ -111,18 +82,6 @@ class SoundEngine {
     return this.volume;
   }
 
-  // Play pre-decoded sample if available
-  playSample(key) {
-    if (this.sampleBuffers[key] && this.ctx && !this.muted) {
-      const source = this.ctx.createBufferSource();
-      source.buffer = this.sampleBuffers[key];
-      source.connect(this.masterGain);
-      source.start();
-      return true;
-    }
-    return false;
-  }
-
   // 1. Realistic Multi-Layered Gear Shift Sound
   playShift(gearKey = '1') {
     if (this.muted) return;
@@ -131,10 +90,6 @@ class SoundEngine {
       this.ctx?.resume();
     }
     if (!this.ctx) return;
-
-    // Check if custom audio sample is available
-    if (gearKey === 'R' && this.playSample('reset')) return;
-    if (this.playSample('engage')) return;
 
     const t = this.ctx.currentTime;
 
@@ -227,8 +182,6 @@ class SoundEngine {
     const now = Date.now();
     if (now - this.lastNeutralTime < 90) return;
     this.lastNeutralTime = now;
-
-    if (this.playSample('neutral')) return;
 
     const t = this.ctx.currentTime;
 
