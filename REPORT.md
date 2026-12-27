@@ -36,6 +36,7 @@ Branch: `feat/desktop-releases`
 ## Changes
 
 - Electron 34 to 45, which clears the two high-severity advisories.
+- The packaging tool still asks for `tar` 7, which has high-severity advisories, so `package.json` forces the patched `tar` 8.2.0. Remove that override once electron-builder uses it itself.
 - Installers for macOS and Linux, and a workflow that prepares a draft release from a version tag.
 - Settings and window position are stored in the user folder.
 - Fonts ship with the app instead of loading from Google.
