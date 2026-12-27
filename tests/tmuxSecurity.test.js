@@ -6,7 +6,7 @@ import {
   validateCommand,
   validateGearKey,
   validateModelsConfig,
-} from './tmuxSecurity.js';
+} from '../electron/tmuxSecurity.js';
 
 test('isValidSessionName accepts safe names and rejects injection payloads', () => {
   assert.equal(isValidSessionName('detent0'), true);

@@ -13,10 +13,12 @@ export default function SettingsModal({
   const [testCmd, setTestCmd] = useState('/model');
   const [testStatus, setTestStatus] = useState(null);
   const [activeTab, setActiveTab] = useState('models');
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setFormData(config || {});
+      setSaveError('');
     }
   }, [isOpen, config]);
 
@@ -39,6 +41,8 @@ export default function SettingsModal({
     const result = await onSaveConfig(formData);
     if (result?.success) {
       onClose();
+    } else {
+      setSaveError(result?.error || 'Could not save settings');
     }
   };
 
@@ -100,7 +104,7 @@ export default function SettingsModal({
           {activeTab === 'models' ? (
             <div className="flex flex-col gap-3">
               <span className="text-[10px] text-[#64748b] font-mono">
-                Edit gear assignments (saved to models.json):
+                Edit gear assignments:
               </span>
 
               {Object.entries(formData?.gears || {}).map(([key, gear]) => (
@@ -155,9 +159,13 @@ export default function SettingsModal({
                 <label className="text-[10px] font-mono text-[#64748b]">Default Tmux Session:</label>
                 <input
                   type="text"
-                  value={formData?.defaultSession || 'detent0'}
+                  value={formData?.defaultSession ?? 'detent0'}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, defaultSession: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      defaultSession: e.target.value,
+                      targetPane: `${e.target.value}:0.0`,
+                    }))
                   }
                   className="bg-[#0a0d13] rounded px-2.5 py-1.5 text-xs font-mono text-[#cbd5e1] border border-[#1e293b] focus:border-cyan-400 outline-none"
                 />
@@ -225,6 +233,12 @@ export default function SettingsModal({
             </div>
           )}
         </div>
+
+        {saveError && (
+          <p role="alert" className="px-4 py-2 text-[11px] font-mono text-rose-400 border-t border-[#1f2839]">
+            Not saved: {saveError}
+          </p>
+        )}
 
         {/* Modal Footer */}
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[#1f2839] bg-[#0d1017]">

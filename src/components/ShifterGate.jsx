@@ -329,8 +329,10 @@ export default function ShifterGate({
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
             style={{
-              left: '50%',
-              top: '50%',
+              // Half the 64px knob, so its centre is on the slot. Framer Motion owns
+              // `transform`, so a translate class would be overwritten.
+              left: 'calc(50% - 32px)',
+              top: 'calc(50% - 32px)',
               rotateX: tiltX,
               rotateY: tiltY,
             }}

@@ -20,7 +20,8 @@ export default function LcdGauge({
   const isAlive = tmuxStatus?.isAlive ?? false;
   const lastCommand = tmuxStatus?.lastCommand;
   const lastCmdSuccess = lastCommand ? lastCommand.success : true;
-  const lastCmdText = lastCommand?.command || 'Ready';
+  // When something went wrong, say what instead of repeating the command
+  const lastCmdText = (!lastCmdSuccess && lastCommand?.error) || lastCommand?.command || 'Ready';
 
   const accentColor = activeGear.color || '#38bdf8';
 

@@ -28,6 +28,7 @@ Options:
   --session <name>   Specify custom tmux session name (default: detent0)
   --gui-only         Open only the Gear Shifter window without attaching tmux
   --kill             Kill the active detent-relay tmux session and clean up
+  --live             With --demo, send the commands to tmux for real
   -h, --help         Show this help message
 
 Quick Alias Setup:
@@ -39,6 +40,7 @@ fi
 
 # Parse arguments
 IS_LIVE=0
+IS_KILL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo)
@@ -55,18 +57,20 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --session)
+      if [ $# -lt 2 ]; then
+        echo "Error: --session needs a name."
+        exit 1
+      fi
       SESSION_NAME="$2"
       shift 2
       ;;
     --kill)
-      echo "Terminating tmux session '$SESSION_NAME'..."
-      tmux kill-session -t "$SESSION_NAME" 2>/dev/null || true
-      pkill -f "electron .*detent-relay" 2>/dev/null || true
-      echo "Cleaned up."
-      exit 0
+      IS_KILL=1
+      shift
       ;;
     *)
-      shift
+      echo "Error: unknown option '$1'. Run detent-relay --help."
+      exit 1
       ;;
   esac
 done
@@ -75,6 +79,15 @@ done
 if ! [[ "$SESSION_NAME" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
   echo "Error: invalid session name '$SESSION_NAME' (use letters, digits, '-' or '_')."
   exit 1
+fi
+
+# "=" asks tmux for the exact name. Without it, "detent0" also matches "detent0-work".
+if [ "$IS_KILL" -eq 1 ]; then
+  echo "Terminating tmux session '$SESSION_NAME'..."
+  tmux kill-session -t "=$SESSION_NAME" 2>/dev/null || true
+  pkill -f "$PROJECT_ROOT/node_modules/electron/.* --session=$SESSION_NAME\$" 2>/dev/null || true
+  echo "Cleaned up."
+  exit 0
 fi
 
 # Ensure dist is built if missing
@@ -94,9 +107,9 @@ if [ "$IS_DEMO" -eq 1 ]; then
   (
     cd "$PROJECT_ROOT"
     if [ "$IS_LIVE" -eq 1 ]; then
-      NODE_ENV=production "$ELECTRON_BIN" . --demo --live --session="$SESSION_NAME"
+      "$ELECTRON_BIN" "$PROJECT_ROOT" --demo --live --session="$SESSION_NAME"
     else
-      NODE_ENV=production "$ELECTRON_BIN" . --demo --session="$SESSION_NAME"
+      "$ELECTRON_BIN" "$PROJECT_ROOT" --demo --session="$SESSION_NAME"
     fi
   )
   exit 0
@@ -109,12 +122,12 @@ if ! command -v tmux >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v gemini >/dev/null 2>&1; then
-  echo "Warning: 'gemini' CLI not found in PATH. Please verify installation."
-fi
-
 # 2. Check or create tmux session running gemini
-if ! tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+if ! tmux has-session -t "=$SESSION_NAME" 2>/dev/null; then
+  if ! command -v gemini >/dev/null 2>&1; then
+    echo "Error: 'gemini' CLI not found in PATH."
+    exit 1
+  fi
   echo "Initializing tmux session '$SESSION_NAME' with Gemini CLI..."
   tmux new-session -d -s "$SESSION_NAME" -x 120 -y 40 "gemini"
   sleep 1.2
@@ -126,7 +139,7 @@ fi
 echo "Launching Detent Relay Companion Window..."
 (
   cd "$PROJECT_ROOT"
-  NODE_ENV=production "$ELECTRON_BIN" . --session="$SESSION_NAME" >/dev/null 2>&1
+  "$ELECTRON_BIN" "$PROJECT_ROOT" --session="$SESSION_NAME" >/dev/null 2>&1
 ) &
 SHIFTER_PID=$!
 
@@ -146,4 +159,4 @@ fi
 
 # 4. Attach terminal to the tmux session
 echo "Detent Relay engaged. Shift gears with keys 1-4 & R in the Shifter window."
-tmux attach-session -t "$SESSION_NAME"
+tmux attach-session -t "=$SESSION_NAME"
